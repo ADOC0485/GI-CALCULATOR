@@ -15,6 +15,7 @@ import '../progression/domain/inventory_plan.dart';
 import '../progression/domain/progression_calculator.dart';
 import '../progression/presentation/progression_dialog.dart'
     show progressionRulesProvider;
+import 'inventory_import_dialog.dart';
 
 const _categoryOrder = [
   'Especialidad local',
@@ -91,6 +92,35 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     } catch (_) {
       setState(() => notice = 'No se pudo guardar el inventario.');
     }
+  }
+
+  Future<void> _import(CatalogBundle bundle) async {
+    final saved = await showDialog<Map<String, int>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => InventoryImportDialog(bundle: bundle),
+    );
+    if (saved == null || !mounted) return;
+    setState(() {
+      saved.forEach((id, value) {
+        final text = value == 0 ? '' : '$value';
+        final b = characterExpItems.indexWhere((e) => e.id == id);
+        final o = weaponExpItems.indexWhere((e) => e.id == id);
+        if (b >= 0) {
+          books[b].text = text;
+        } else if (o >= 0) {
+          ores[o].text = text;
+        } else if (id == 'material:202') {
+          mora.text = text;
+        } else {
+          _owned(id).text = text;
+        }
+      });
+      notice =
+          'Inventario importado: ${saved.length} '
+          'material${saved.length == 1 ? '' : 'es'} actualizado'
+          '${saved.length == 1 ? '' : 's'}.';
+    });
   }
 
   Widget _field(TextEditingController c, String label, {double width = 110}) =>
@@ -221,10 +251,22 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
     return PageFrame(
       title: 'Inventario',
       subtitle: 'Lo que tienes, compartido por la calculadora, tus builds y la agenda.',
-      action: FilledButton.icon(
-        onPressed: _save,
-        icon: const Icon(Icons.save_outlined),
-        label: const Text('Guardar'),
+      action: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('inventory-import'),
+            onPressed: () => _import(bundle),
+            icon: const Icon(Icons.auto_awesome_outlined),
+            label: const Text('Importar con IA'),
+          ),
+          FilledButton.icon(
+            onPressed: _save,
+            icon: const Icon(Icons.save_outlined),
+            label: const Text('Guardar'),
+          ),
+        ],
       ),
       children: [
         if (notice != null)
