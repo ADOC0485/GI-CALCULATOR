@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,6 +56,27 @@ class _InventoryImportDialogState extends ConsumerState<InventoryImportDialog> {
       setState(
         () => notice = 'Instrucciones copiadas. Pégalas en la IA y luego mándale tus capturas.',
       );
+    }
+  }
+
+  /// Opens the inventario.json the AI gave and reviews it right away.
+  Future<void> _openFile() async {
+    try {
+      final file = await FilePicker.pickFile(
+        dialogTitle: 'Abre el inventario.json de la IA',
+        type: FileType.custom,
+        allowedExtensions: const ['json', 'txt'],
+      );
+      if (file == null || !mounted) return;
+      final content = utf8.decode(
+        await file.readAsBytes(),
+        allowMalformed: true,
+      );
+      if (!mounted) return;
+      setState(() => text.text = content);
+      await _review();
+    } catch (_) {
+      if (mounted) setState(() => error = 'No se pudo abrir el archivo.');
     }
   }
 
@@ -123,15 +147,27 @@ class _InventoryImportDialogState extends ConsumerState<InventoryImportDialog> {
         'Claude…).\n'
         '2. Mándale las capturas de tu Mochila: materiales de mejora de '
         'personaje y de arma. Cuando termines, escribe LISTO.\n'
-        '3. Abre el inventario.json que te dé (o copia el JSON de su '
-        'respuesta) y pega aquí todo su contenido.',
+        '3. Abre aquí el inventario.json que te dé. Si solo te dio el '
+        'texto, cópialo y pégalo abajo.',
       ),
       const SizedBox(height: 12),
-      OutlinedButton.icon(
-        key: const ValueKey('import-copy-prompt'),
-        onPressed: _copyPrompt,
-        icon: const Icon(Icons.copy_outlined),
-        label: const Text('Copiar instrucciones para la IA'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('import-copy-prompt'),
+            onPressed: _copyPrompt,
+            icon: const Icon(Icons.copy_outlined),
+            label: const Text('Copiar instrucciones para la IA'),
+          ),
+          FilledButton.tonalIcon(
+            key: const ValueKey('import-open-file'),
+            onPressed: busy ? null : _openFile,
+            icon: const Icon(Icons.file_open_outlined),
+            label: const Text('Abrir archivo .json'),
+          ),
+        ],
       ),
       if (notice != null) ...[
         const SizedBox(height: 8),

@@ -1,7 +1,7 @@
 name: genshin_progress_planner
 description: Planificador local de progresión para Genshin Impact.
 publish_to: none
-version: 0.3.1+6
+version: 0.3.2+7
 environment:
   sdk: '>=3.13.4 <4.0.0'
 dependencies:
@@ -20,6 +20,7 @@ dependencies:
   url_launcher: 6.3.3
   shorebird_code_push: 2.0.7
   cryptography: ^2.9.0
+  file_picker: ^13.6.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
